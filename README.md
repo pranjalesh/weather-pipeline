@@ -38,8 +38,8 @@ Open Meteo API
 ### Daily Average Temperature by City
 ![Average Temperature](docs/screenshots/01_avg_temperature.png)
 
-### Hourly Temperature Heatmap — Montreal
-![Temperature Heatmap](docs/screenshots/05_heatmap_montreal.png)
+### Hourly Temperature — All Cities (Metabase)
+![Metabase Temperature Line Chart](docs/screenshots/05_metabase_temperature_all_cities.png)
 
 ### Temperature Range (min / avg / max) per City
 ![Temperature Range](docs/screenshots/03_temperature_range.png)

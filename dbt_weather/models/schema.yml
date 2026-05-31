@@ -1,0 +1,49 @@
+version: 2
+
+sources:
+  - name: weather
+    database: "{{ env_var('POSTGRES_DB') }}"
+    schema: public
+    tables:
+      - name: raw_weather
+
+models:
+  - name: stg_weather
+    description: "Cleaned and standardized hourly weather records."
+    columns:
+      - name: city
+        description: "City name."
+        tests:
+          - not_null
+      - name: timestamp
+        description: "Observation timestamp."
+        tests:
+          - not_null
+      - name: temperature_2m
+        description: "Air temperature at 2 m (°C)."
+        tests:
+          - not_null
+
+  - name: daily_weather_summary
+    description: "Daily aggregated weather statistics per city."
+    columns:
+      - name: city
+        description: "City name."
+        tests:
+          - not_null
+      - name: date
+        description: "Calendar date (day truncated from timestamp)."
+        tests:
+          - not_null
+      - name: avg_humidity
+        description: "Average relative humidity (%) for the day."
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 100
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - city
+            - date

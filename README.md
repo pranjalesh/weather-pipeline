@@ -30,6 +30,34 @@ Open Meteo API
 
 ---
 
+## Pipeline in Action
+
+### Airflow DAG — all 3 tasks succeeding
+![Airflow DAG Graph](docs/screenshots/06_airflow_dag.png)
+
+### Daily Average Temperature by City
+![Average Temperature](docs/screenshots/01_avg_temperature.png)
+
+### Hourly Temperature Heatmap — Montreal
+![Temperature Heatmap](docs/screenshots/05_heatmap_montreal.png)
+
+### Temperature Range (min / avg / max) per City
+![Temperature Range](docs/screenshots/03_temperature_range.png)
+
+### Total Daily Precipitation by City
+![Precipitation](docs/screenshots/02_precipitation.png)
+
+### Average Humidity by City
+![Humidity](docs/screenshots/04_avg_humidity.png)
+
+### Raw Weather Table in Adminer (1,680 rows)
+![Adminer raw_weather](docs/screenshots/07_adminer_raw_weather.png)
+
+### Daily Weather Summary Table (dbt mart)
+![Adminer daily_weather_summary](docs/screenshots/08_adminer_daily_summary.png)
+
+---
+
 ## Tech Stack
 
 - **Python 3.10+**
@@ -42,6 +70,8 @@ Open Meteo API
 - **Requests** — HTTP calls to Open Meteo API
 - **Pytest** — unit tests for transformation logic
 - **Open Meteo API** — free, no authentication required
+- **Metabase** — dashboards and charts
+- **Adminer** — database browser
 
 ---
 
@@ -50,7 +80,7 @@ Open Meteo API
 ### 1. Clone the repository
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/pranjalesh/weather-pipeline.git
 cd weather-pipeline
 ```
 
@@ -83,19 +113,11 @@ This will:
 - Start PostgreSQL 15 (port 5432) and auto-run `sql/create_tables.sql`
 - Run `airflow db migrate` and create the admin user
 - Start the Airflow webserver (port 8080) and scheduler
+- Start Metabase (port 3001) and Adminer (port 8082)
 
-Wait ~60 seconds for init to complete, then open:
-**http://localhost:8080** — login with `admin` / `admin`
+Wait ~60 seconds for init to complete.
 
-### 4. Install dbt locally (for running dbt outside Airflow)
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install dbt-core dbt-postgres
-```
-
-### 5. Install dbt packages
+### 4. Install dbt packages (one-time)
 
 ```bash
 cd dbt_weather
@@ -103,7 +125,7 @@ dbt deps --profiles-dir .
 cd ..
 ```
 
-### 6. Install Python dependencies (for running tests locally)
+### 5. Install Python dependencies (for running tests locally)
 
 ```bash
 pip install -r requirements.txt
@@ -113,10 +135,9 @@ pip install -r requirements.txt
 
 ## How to Run
 
-### Manually trigger the DAG
+### Trigger the DAG manually
 
-In the Airflow UI (http://localhost:8080), find `weather_pipeline` and click
-the **Trigger DAG** button. Or via CLI:
+In the Airflow UI, find `weather_pipeline` and click **Trigger DAG**, or via CLI:
 
 ```bash
 docker compose exec airflow-webserver airflow dags trigger weather_pipeline
@@ -125,7 +146,6 @@ docker compose exec airflow-webserver airflow dags trigger weather_pipeline
 ### Run ingestion manually
 
 ```bash
-# From project root with .env values exported
 export $(cat .env | xargs)
 python -m ingestion.fetch_weather
 ```
@@ -144,6 +164,22 @@ dbt test --profiles-dir .
 pytest tests/ -v
 ```
 
+### Regenerate data charts
+
+```bash
+python3 docs/generate_screenshots.py
+```
+
+---
+
+## Service URLs
+
+| Tool | URL | Login |
+|---|---|---|
+| Airflow | http://localhost:8080 | admin / admin |
+| Metabase | http://localhost:3001 | set on first visit |
+| Adminer | http://localhost:8082 | server: `postgres`, user: `airflow`, pass: `airflow`, db: `weather_db` |
+
 ---
 
 ## Cities Configuration
@@ -152,9 +188,11 @@ All city definitions live in [`config/cities.py`](config/cities.py):
 
 ```python
 CITIES = [
-    {"name": "Montreal", "latitude": 45.5017, "longitude": -73.5673},
-    {"name": "Toronto",  "latitude": 43.6510, "longitude": -79.3470},
-    {"name": "New York", "latitude": 40.7128, "longitude": -74.0060},
+    {"name": "Montreal",  "latitude": 45.5017, "longitude": -73.5673},
+    {"name": "Toronto",   "latitude": 43.6510, "longitude": -79.3470},
+    {"name": "New York",  "latitude": 40.7128, "longitude": -74.0060},
+    {"name": "Vancouver", "latitude": 49.2827, "longitude": -123.1207},
+    {"name": "Chicago",   "latitude": 41.8781, "longitude": -87.6298},
 ]
 ```
 
@@ -190,6 +228,9 @@ weather-pipeline/
 │   └── test_transform.py       # Pytest unit tests
 ├── config/
 │   └── cities.py               # City list — only file to edit for new cities
+├── docs/
+│   ├── screenshots/            # Chart PNGs for README
+│   └── generate_screenshots.py # Script to regenerate charts from live data
 ├── docker-compose.yml
 ├── .env.example
 ├── .gitignore
